@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+  <div>
+    <span class="badge badge-neutral" style="margin-bottom: 0.45rem;">Administrator Session: {{ admin.username }}</span>
+    <h1 class="card-title" style="margin-bottom: 0.2rem;">SHAKTIKAVACH Admin Dashboard</h1>
+    <p class="card-subtitle">Monitor reported incidents, update review status, and manage 30-day escalations.</p>
+  </div>
+  <form method="post" action="{{ url_for('admin.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-secondary">Logout Admin</button>
+  </form>
+</div>
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid" aria-label="Complaint Statistics">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Complaints</div>
+    <div class="kpi-value">{{ stats.total }}</div>
+    <div class="kpi-sub">All recorded submissions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Pending Complaints</div>
+    <div class="kpi-value">{{ stats.pending }}</div>
+    <div class="kpi-sub">Awaiting initial review</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Average Description Length</div>
+    <div class="kpi-value">{{ stats.avg_description_length }}</div>
+    <div class="kpi-sub">Characters (ceiling average)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Escalated Complaints</div>
+    <div class="kpi-value">{{ stats.escalated_count }}</div>
+    <div class="kpi-sub">Flagged for Investigation Team</div>
+  </div>
+</section>
+
+<!-- Charts -->
+<section class="charts-grid" aria-label="Complaint Breakdown Charts">
+  <div class="card">
+    <h2 class="card-title" style="font-size: 1.08rem;">Complaints by Category</h2>
+    <div class="chart-wrap">
+      <canvas id="categoryChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title" style="font-size: 1.08rem;">Complaints by Status</h2>
+    <div class="chart-wrap">
+      <canvas id="statusChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Update by Report ID -->
+<section class="card" style="margin-bottom: 1.5rem;" aria-label="Quick Status Update">
+  <h2 class="card-title" style="font-size: 1.08rem; margin-bottom: 0.75rem;">Quick Update Status by Report ID</h2>
+  <form method="post" action="{{ url_for('admin.update_status_by_id') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="flex: 1; min-width: 190px;">
+      <label for="quick_report_id" class="form-label">Report ID</label>
+      <input type="text" id="quick_report_id" name="report_id" class="form-control mono" maxlength="8" required placeholder="8-digit ID">
+    </div>
+    <div style="flex: 1; min-width: 190px;">
+      <label for="quick_status" class="form-label">New Status</label>
+      <select id="quick_status" name="status" class="form-control" required>
+        {% for st in admin_statuses %}
+          <option value="{{ st }}">{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Update Status</button>
+  </form>
+</section>
+
+<!-- Tabs -->
+<div class="tab-bar" role="tablist">
+  <button type="button" class="tab-btn active" data-tab-target="all" role="tab">
+    All Complaints ({{ stats.total }})
+  </button>
+  <button type="button" class="tab-btn" data-tab-target="escalated" role="tab">
+    Escalated Complaints ({{ stats.escalated_count }})
+  </button>
+</div>
+
+<!-- Tab 1: All Complaints -->
+<section class="card" data-tab-panel="all">
+  <div class="filter-bar">
+    <input
+      type="search"
+      id="complaint-search"
+      class="form-control"
+      placeholder="Search by Report ID, reporter, location, or description..."
+      aria-label="Search complaints"
+    >
+    <select id="filter-category" class="form-control" aria-label="Filter by category">
+      <option value="all">All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select id="filter-status" class="form-control" aria-label="Filter by status">
+      <option value="all">All Statuses</option>
+      {% for st in admin_statuses %}
+        <option value="{{ st }}">{{ st }}</option>
+      {% endfor %}
+      <option value="Escalated to Investigation Team">Escalated to Investigation Team</option>
+    </select>
+    <select id="filter-escalated" class="form-control" aria-label="Filter by escalation">
+      <option value="all">Escalated: All</option>
+      <option value="true">Escalated Only</option>
+      <option value="false">Not Escalated</option>
+    </select>
+  </div>
+
+  {% if complaints %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th>Reporter</th>
+            <th>Category</th>
+            <th>Incident / Submitted</th>
+            <th>Location & Summary</th>
+            <th>Evidence</th>
+            <th>Status</th>
+            <th>Escalated</th>
+            <th>Update Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr
+              class="complaint-row"
+              data-search="{{ c.report_id }} {{ c.reporter }} {{ c.location }} {{ c.description }} {{ c.category }}"
+              data-category="{{ c.category }}"
+              data-status="{{ c.status }}"
+              data-escalated="{{ 'true' if c.escalated else 'false' }}"
+            >
+              <td class="mono">#{{ c.report_id }}</td>
+              <td>{{ c.reporter }}</td>
+              <td>{{ c.category }}</td>
+              <td>
+                <div><strong>Inc:</strong> {{ c.incident_date.isoformat() }}</div>
+                <div style="font-size: 0.82rem; color: var(--text-muted);">Sub: {{ c.submitted_date.isoformat() }}</div>
+              </td>
+              <td>
+                <div style="font-weight: 600;">{{ c.location }}</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted); max-width: 240px;">
+                  {{ c.description[:85] }}{% if c.description|length > 85 %}...{% endif %}
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  style="margin-top: 0.35rem;"
+                  data-open-detail
+                  data-report-id="{{ c.report_id }}"
+                  data-reporter="{{ c.reporter }}"
+                  data-category="{{ c.category }}"
+                  data-incident-date="{{ c.incident_date.isoformat() }}"
+                  data-submitted-date="{{ c.submitted_date.isoformat() }}"
+                  data-location="{{ c.location }}"
+                  data-status="{{ c.status }}"
+                  data-escalated="{{ 'true' if c.escalated else 'false' }}"
+                  data-description="{{ c.description }}"
+                  data-evidence="{{ c.evidence }}"
+                  data-evidence-url="{{ url_for('admin.download_evidence', report_id=c.report_id) if c.evidence_filename else '' }}"
+                >
+                  View Details
+                </button>
+              </td>
+              <td>
+                {% if c.evidence_filename %}
+                  <a href="{{ url_for('admin.download_evidence', report_id=c.report_id) }}" class="btn btn-secondary btn-sm">
+                    Download ({{ c.evidence }})
+                  </a>
+                {% else %}
+                  <span>{{ c.evidence }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {% if c.status == 'Pending' %}badge-pending{% elif c.status == 'Under Review' %}badge-under-review{% elif c.status == 'Resolved' %}badge-resolved{% elif c.status == 'Rejected' %}badge-rejected{% else %}badge-escalated{% endif %}">
+                  {{ c.status }}
+                </span>
+              </td>
+              <td>
+                {% if c.escalated %}
+                  <span class="badge badge-escalated">Yes</span>
+                {% else %}
+                  <span class="badge badge-neutral">No</span>
+                {% endif %}
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('admin.update_complaint_status', report_id=c.report_id) }}" class="inline-status-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="status" aria-label="Status for complaint {{ c.report_id }}">
+                    {% if c.status not in admin_statuses %}
+                      <option value="" disabled selected>Escalated (Set status)</option>
+                    {% endif %}
+                    {% for st in admin_statuses %}
+                      <option value="{{ st }}" {% if c.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="filter-empty-state" class="empty-state hidden">
+      No complaints match the current search or filter criteria.
+    </div>
+  {% else %}
+    <div class="empty-state">No complaints available.</div>
+  {% endif %}
+</section>
+
+<!-- Tab 2: Escalated Complaints -->
+<section class="card hidden" data-tab-panel="escalated">
+  <div class="card-header">
+    <h2 class="card-title" style="font-size: 1.2rem;">Escalated Complaints</h2>
+    <p class="card-subtitle">Complaints flagged for Investigation Team review after 30+ days.</p>
+  </div>
+
+  {% if escalated_complaints %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th>Reporter</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Days Elapsed</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in escalated_complaints %}
+            <tr>
+              <td class="mono">#{{ c.report_id }}</td>
+              <td>{{ c.reporter }}</td>
+              <td>{{ c.category }}</td>
+              <td><span class="badge badge-escalated">{{ c.status }}</span></td>
+              <td>{{ c.days_since_submitted(today) }} days</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-open-detail
+                  data-report-id="{{ c.report_id }}"
+                  data-reporter="{{ c.reporter }}"
+                  data-category="{{ c.category }}"
+                  data-incident-date="{{ c.incident_date.isoformat() }}"
+                  data-submitted-date="{{ c.submitted_date.isoformat() }}"
+                  data-location="{{ c.location }}"
+                  data-status="{{ c.status }}"
+                  data-escalated="true"
+                  data-description="{{ c.description }}"
+                  data-evidence="{{ c.evidence }}"
+                  data-evidence-url="{{ url_for('admin.download_evidence', report_id=c.report_id) if c.evidence_filename else '' }}"
+                >
+                  Inspect Case
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No escalated complaints available.</div>
+  {% endif %}
+</section>
+
+<!-- Expandable Complaint Detail Modal -->
+<div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-report-id">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div>
+        <span class="meta-label">Complaint Details</span>
+        <h2 id="modal-report-id" class="card-title mono" style="margin: 0;"></h2>
+      </div>
+      <button type="button" id="modal-close-btn" class="modal-close" aria-label="Close details">&times;</button>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Reporter</span>
+        <span class="meta-value" id="modal-reporter"></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Category</span>
+        <span class="meta-value" id="modal-category"></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Incident Date</span>
+        <span class="meta-value" id="modal-incident-date"></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Submitted Date</span>
+        <span class="meta-value" id="modal-submitted-date"></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Status</span>
+        <span class="meta-value" id="modal-status"></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Escalated</span>
+        <span class="meta-value" id="modal-escalated"></span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <span class="meta-label">Location</span>
+      <p id="modal-location" style="margin: 0.25rem 0 0; font-weight: 600;"></p>
+    </div>
+
+    <div class="form-group">
+      <span class="meta-label">Full Description</span>
+      <p id="modal-description" style="margin: 0.25rem 0 0; white-space: pre-wrap; background: var(--bg-subtle); padding: 0.9rem; border-radius: var(--radius-sm);"></p>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <span class="meta-label">Evidence</span>
+      <p id="modal-evidence" style="margin: 0.25rem 0 0.65rem;"></p>
+      <a id="modal-evidence-link" href="#" class="btn btn-teal btn-sm hidden">Download Uploaded Evidence</a>
+    </div>
+  </div>
+</div>
+
+<script id="admin-chart-data" type="application/json">{{ stats | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

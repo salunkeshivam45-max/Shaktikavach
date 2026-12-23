@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-xs">
+  <div class="card">
+    <div class="card-header">
+      <span class="badge badge-neutral" style="margin-bottom: 0.6rem;">Authorized Personnel Only</span>
+      <h1 class="card-title">Administrator Portal Login</h1>
+      <p class="card-subtitle">Sign in to review complaints, update case statuses, and monitor escalations.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('admin.login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="username" class="form-label">Admin Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="form-control"
+          value="{{ username }}"
+          required
+          autocomplete="username"
+          placeholder="Enter admin username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Admin Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            required
+            autocomplete="current-password"
+            placeholder="Enter admin password"
+          >
+          <button type="button" class="password-toggle" data-toggle-password="password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In to Admin Dashboard</button>
+    </form>
+
+    <p class="form-hint" style="margin-top: 1.25rem; text-align: center;">
+      <a href="{{ url_for('main.index') }}">Return to public home page</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

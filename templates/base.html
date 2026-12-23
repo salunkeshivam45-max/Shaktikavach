@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SHAKTIKAVACH — Online Harassment Reporting System{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="{{ url_for('main.index') }}" class="brand" aria-label="SHAKTIKAVACH Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">SHAKTIKAVACH</span>
+          <span class="brand-subtitle">Safe Harassment Reporting</span>
+        </span>
+      </a>
+
+      <nav class="nav-right" aria-label="Primary Navigation">
+        <ul id="nav-links" class="nav-links">
+          <li>
+            <a href="{{ url_for('main.index') }}" class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">Home</a>
+          </li>
+          <li>
+            <a href="{{ url_for('complaints.submit') }}" class="nav-link {% if request.endpoint == 'complaints.submit' %}active{% endif %}">Report</a>
+          </li>
+          <li>
+            <a href="{{ url_for('complaints.track') }}" class="nav-link {% if request.endpoint == 'complaints.track' %}active{% endif %}">Track</a>
+          </li>
+          <li>
+            <a href="{{ url_for('complaints.escalate') }}" class="nav-link {% if request.endpoint == 'complaints.escalate' %}active{% endif %}">Escalate</a>
+          </li>
+          {% if active_user %}
+            <li>
+              <a href="{{ url_for('auth.portal') }}" class="nav-link {% if request.endpoint == 'auth.portal' %}active{% endif %}">My Portal</a>
+            </li>
+            <li>
+              <form action="{{ url_for('auth.logout') }}" method="post" class="nav-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="nav-link nav-btn-link">Logout</button>
+              </form>
+            </li>
+          {% else %}
+            <li>
+              <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Login</a>
+            </li>
+            <li>
+              <a href="{{ url_for('auth.register') }}" class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}">Register</a>
+            </li>
+          {% endif %}
+          <li>
+            {% if active_admin %}
+              <a href="{{ url_for('admin.dashboard') }}" class="nav-link nav-link-admin {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Admin Portal</a>
+            {% else %}
+              <a href="{{ url_for('admin.login') }}" class="nav-link nav-link-admin {% if request.endpoint == 'admin.login' %}active{% endif %}">Admin</a>
+            {% endif %}
+          </li>
+        </ul>
+
+        <button
+          type="button"
+          id="quick-exit-btn"
+          class="quick-exit-btn"
+          title="Leave this site immediately (or press Esc twice)"
+          aria-label="Quick Exit — leave this website immediately"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Quick Exit</span>
+          <span class="quick-exit-hint">Esc ×2</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-toggle"
+          class="nav-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="no-print" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}" role="alert">
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if error_banner %}
+        <div class="alert alert-error" role="alert">
+          <span>{{ error_banner }}</span>
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SHAKTIKAVACH</strong> — Trauma-Informed Online Harassment Reporting.
+        <span>Press <strong>Esc</strong> twice at any time for Quick Exit. If you are in immediate danger, contact local emergency services.</span>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('complaints.submit') }}">Report Anonymously</a>
+        <a href="{{ url_for('complaints.track') }}">Track Complaint</a>
+        <a href="{{ url_for('complaints.escalate') }}">30-Day Escalation</a>
+        <a href="{{ url_for('admin.login') }}">Admin Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

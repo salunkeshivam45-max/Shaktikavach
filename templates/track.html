@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Track Complaint — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+      <h1 class="card-title">Track Your Complaint</h1>
+      <p class="card-subtitle">Enter your 8-digit Report ID to check current status without logging in.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('complaints.track') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="report_id" class="form-label">8-Digit Report ID</label>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+          <input
+            type="text"
+            id="report_id"
+            name="report_id"
+            class="form-control mono"
+            style="flex: 1; min-width: 210px;"
+            inputmode="numeric"
+            maxlength="8"
+            value="{{ query_id }}"
+            required
+            placeholder="e.g., 48291034"
+          >
+          <button type="submit" class="btn btn-primary">Track Complaint</button>
+        </div>
+      </div>
+    </form>
+
+    {% if error_message %}
+      <div class="alert alert-error" role="alert" style="margin-top: 1rem; margin-bottom: 0;">
+        <span>{{ error_message }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if complaint %}
+    <div class="card">
+      <div class="dashboard-header" style="margin-bottom: 1.1rem;">
+        <div>
+          <span class="meta-label">Complaint Found</span>
+          <h2 class="card-title mono" style="margin-top: 0.15rem;">Report #{{ complaint.report_id }}</h2>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+          <span class="badge {% if complaint.status == 'Pending' %}badge-pending{% elif complaint.status == 'Under Review' %}badge-under-review{% elif complaint.status == 'Resolved' %}badge-resolved{% elif complaint.status == 'Rejected' %}badge-rejected{% else %}badge-escalated{% endif %}">
+            {{ complaint.status }}
+          </span>
+          {% if complaint.escalated %}
+            <span class="badge badge-escalated">Escalated: Yes</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Report ID</span>
+          <span class="meta-value mono">{{ complaint.report_id }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Category</span>
+          <span class="meta-value">{{ complaint.category }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Incident Date</span>
+          <span class="meta-value">{{ complaint.incident_date.isoformat() }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Submitted On</span>
+          <span class="meta-value">{{ complaint.submitted_date.isoformat() }} ({{ days_elapsed }} days ago)</span>
+        </div>
+      </div>
+
+      <div>
+        <span class="meta-label">Progress Tracker</span>
+        <div class="timeline" aria-label="Complaint Progress Stages">
+          <div class="timeline-step {% if complaint.status == 'Pending' %}current{% else %}done{% endif %}">
+            1. Pending
+          </div>
+          <div class="timeline-step {% if complaint.status == 'Under Review' %}current{% elif complaint.status in ['Escalated to Investigation Team', 'Resolved', 'Rejected'] %}done{% endif %}">
+            2. Under Review
+          </div>
+          <div class="timeline-step {% if complaint.escalated or complaint.status == 'Escalated to Investigation Team' %}current{% elif complaint.status in ['Resolved', 'Rejected'] %}done{% endif %}">
+            3. Investigation
+          </div>
+          <div class="timeline-step {% if complaint.status in ['Resolved', 'Rejected'] %}current{% endif %}">
+            4. Closed ({{ complaint.status if complaint.status in ['Resolved', 'Rejected'] else 'Pending' }})
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem;">
+        <a href="{{ url_for('complaints.escalate', report_id=complaint.report_id) }}" class="btn btn-teal">
+          Check 30-Day Escalation Eligibility
+        </a>
+        <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Back to Home</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Submit a Complaint — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card">
+    <div class="card-header">
+      <h1 class="card-title">SHAKTIKAVACH Harassment Report Form</h1>
+      <p class="card-subtitle">Share only what you feel comfortable sharing. You will receive an 8-digit Report ID immediately upon submission.</p>
+    </div>
+
+    <div class="reassurance-banner">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="16" x2="12" y2="12"/>
+        <line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <div>
+        <strong>You Are in Control of Your Identity</strong>
+        {% if user %}
+          You are logged in as <strong>{{ user.name }}</strong>. Choosing <em>Submit Anonymously</em> records your reporter name strictly as <strong>Anonymous</strong> with no link to your account.
+        {% else %}
+          No account is required. You can report completely anonymously or choose to include your name below.
+        {% endif %}
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('complaints.submit') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label">Submit Anonymously?</label>
+        <div class="choice-grid">
+          <label class="choice-card {% if form_data.anonymous != 'no' %}selected{% endif %}">
+            <input type="radio" name="anonymous" value="yes" {% if form_data.anonymous != 'no' %}checked{% endif %}>
+            <span>
+              <span class="choice-title">Yes — Stay Anonymous</span>
+              <span class="choice-desc">Reporter is recorded as "Anonymous". No personal identity stored.</span>
+            </span>
+          </label>
+          <label class="choice-card {% if form_data.anonymous == 'no' %}selected{% endif %}">
+            <input type="radio" name="anonymous" value="no" {% if form_data.anonymous == 'no' %}checked{% endif %}>
+            <span>
+              <span class="choice-title">No — Include My Name</span>
+              <span class="choice-desc">
+                {% if user %}
+                  Uses your account name ({{ user.name }}).
+                {% else %}
+                  Provide your name below for follow-up.
+                {% endif %}
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      {% if user %}
+        <div id="logged-in-name-preview" class="alert alert-info {% if form_data.anonymous != 'no' %}hidden{% endif %}">
+          <span>Reporter name will be auto-filled from your account: <strong>{{ user.name }}</strong></span>
+        </div>
+      {% else %}
+        <div id="guest-name-wrapper" class="form-group {% if form_data.anonymous != 'no' %}hidden{% endif %}">
+          <label for="reporter_name" class="form-label">Your Name <span style="color: var(--danger);">*</span></label>
+          <input
+            type="text"
+            id="reporter_name"
+            name="reporter_name"
+            class="form-control"
+            value="{{ form_data.reporter_name }}"
+            maxlength="120"
+            placeholder="Enter your full name"
+          >
+        </div>
+      {% endif %}
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="category" class="form-label">Incident Category <span style="color: var(--danger);">*</span></label>
+          <select id="category" name="category" class="form-control" required>
+            <option value="" disabled {% if not form_data.category %}selected{% endif %}>Select a category</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="incident_date" class="form-label">Incident Date <span style="color: var(--danger);">*</span></label>
+          <input
+            type="date"
+            id="incident_date"
+            name="incident_date"
+            class="form-control"
+            max="{{ today }}"
+            value="{{ form_data.incident_date }}"
+            required
+          >
+          <span class="form-hint">Future dates are not permitted.</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="location" class="form-label">Incident Location <span style="color: var(--danger);">*</span></label>
+        <input
+          type="text"
+          id="location"
+          name="location"
+          class="form-control"
+          maxlength="200"
+          value="{{ form_data.location }}"
+          required
+          placeholder="e.g., Campus Library, Office Floor 2, Online Platform"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="description" class="form-label">Incident Description <span style="color: var(--danger);">*</span></label>
+        <textarea
+          id="description"
+          name="description"
+          class="form-control"
+          required
+          placeholder="Describe what happened, when it occurred, and any helpful context..."
+        >{{ form_data.description }}</textarea>
+        <div class="char-counter-row">
+          <span>Take your time. Describe only what you are comfortable sharing.</span>
+          <span id="description-counter" aria-live="polite">0 characters</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="evidence_file" class="form-label">Evidence (Optional)</label>
+        <div id="upload-box" class="upload-box">
+          <input
+            type="file"
+            id="evidence_file"
+            name="evidence_file"
+            class="form-control"
+            accept=".png,.jpg,.jpeg,.pdf,.doc,.docx,.txt"
+          >
+          <div id="selected-file-name" class="upload-meta">
+            Accepted: PNG, JPG, JPEG, PDF, DOC, DOCX, TXT (Max 10 MB). Only authenticated admins can access uploaded files.
+          </div>
+        </div>
+
+        <label for="evidence_text" class="form-label" style="margin-top: 0.9rem; font-weight: 500;">Or enter an optional evidence reference / note</label>
+        <input
+          type="text"
+          id="evidence_text"
+          name="evidence_text"
+          class="form-control"
+          value="{{ form_data.evidence_text }}"
+          placeholder='Optional reference (leave blank to default to "None")'
+        >
+      </div>
+
+      <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; margin-top: 1.5rem;">
+        <button type="submit" class="btn btn-teal">Submit Complaint</button>
+        <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}30-Day Complaint Escalation — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+      <h1 class="card-title">30-Day Complaint Escalation</h1>
+      <p class="card-subtitle">
+        Open complaints that have not been resolved within 30 days can be escalated to the Investigation Team.
+      </p>
+    </div>
+
+    <form method="post" action="{{ url_for('complaints.escalate') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="report_id" class="form-label">Enter 8-Digit Report ID</label>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+          <input
+            type="text"
+            id="report_id"
+            name="report_id"
+            class="form-control mono"
+            style="flex: 1; min-width: 210px;"
+            inputmode="numeric"
+            maxlength="8"
+            value="{{ query_id }}"
+            required
+            placeholder="e.g., 48291034"
+          >
+          <button type="submit" class="btn btn-primary">Check & Escalate</button>
+        </div>
+      </div>
+    </form>
+
+    {% if error_message %}
+      <div class="alert alert-error" role="alert" style="margin-top: 1rem; margin-bottom: 0;">
+        <span>{{ error_message }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if complaint and evaluation %}
+    <div class="card">
+      <div class="dashboard-header" style="margin-bottom: 1rem;">
+        <div>
+          <span class="meta-label">Escalation Check Result</span>
+          <h2 class="card-title mono" style="margin-top: 0.15rem;">Report #{{ complaint.report_id }}</h2>
+        </div>
+        <span class="badge {% if complaint.status == 'Pending' %}badge-pending{% elif complaint.status == 'Under Review' %}badge-under-review{% elif complaint.status == 'Resolved' %}badge-resolved{% elif complaint.status == 'Rejected' %}badge-rejected{% else %}badge-escalated{% endif %}">
+          {{ complaint.status }}
+        </span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Days Since Complaint</span>
+          <span class="meta-value">{{ evaluation.days }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Submitted On</span>
+          <span class="meta-value">{{ complaint.submitted_date.isoformat() }}</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; color: var(--text-secondary);">
+          <span>30-Day Escalation Window</span>
+          <span>{{ [evaluation.days, 30] | min }} / 30 days ({{ progress_pct }}%)</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="{{ progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" style="width: {{ progress_pct }}%;"></div>
+        </div>
+      </div>
+
+      {% if evaluation.outcome == 'escalated' %}
+        <div class="alert alert-success" role="alert">
+          <span>{{ evaluation.message }}</span>
+        </div>
+      {% elif evaluation.outcome == 'eligible' %}
+        <div class="alert alert-info" role="alert">
+          <span>{{ evaluation.message }}</span>
+        </div>
+        <form method="post" action="{{ url_for('complaints.escalate') }}" style="margin-top: 1rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="report_id" value="{{ complaint.report_id }}">
+          <button type="submit" class="btn btn-teal">Confirm Escalation to Investigation Team</button>
+        </form>
+      {% elif evaluation.outcome == 'waiting' %}
+        <div class="alert alert-warning" role="alert">
+          <span>{{ evaluation.message }}</span>
+        </div>
+      {% else %}
+        <div class="alert alert-info" role="alert">
+          <span>{{ evaluation.message }}</span>
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 1.25rem;">
+        <a href="{{ url_for('complaints.track', report_id=complaint.report_id) }}" class="btn btn-secondary btn-sm">Back to Complaint Details</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}User Login — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-xs">
+  <div class="card">
+    <div class="card-header">
+      <h1 class="card-title">User Login</h1>
+      <p class="card-subtitle">Sign in to access your personal portal or submit a report.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="username" class="form-label">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="form-control"
+          value="{{ username }}"
+          required
+          autocomplete="username"
+          placeholder="Enter your username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password"
+          >
+          <button type="button" class="password-toggle" data-toggle-password="password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <div style="margin-top: 1.25rem; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+      <p style="margin: 0 0 0.45rem;">New to SHAKTIKAVACH? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+      <p style="margin: 0;">Prefer not to sign in? <a href="{{ url_for('complaints.submit') }}">Report anonymously instead</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

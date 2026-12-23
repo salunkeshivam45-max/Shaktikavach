@@ -1,0 +1,30 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments & env files
+.venv/
+venv/
+env/
+.env
+.env.local
+
+# Local SQLite database & instance data
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded user evidence files (keep directory placeholder)
+uploads/*
+!uploads/.gitkeep
+
+# Vercel local state & OS files
+.vercel/
+.DS_Store
+Thumbs.db

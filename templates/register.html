@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-xs">
+  <div class="card">
+    <div class="card-header">
+      <h1 class="card-title">Create a Personal Account</h1>
+      <p class="card-subtitle">Accounts are optional. You can always submit complaints anonymously without signing up.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="username" class="form-label">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="form-control"
+          value="{{ form_data.username }}"
+          required
+          minlength="3"
+          autocomplete="username"
+          placeholder="Choose a unique username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="name" class="form-label">Full Name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          class="form-control"
+          value="{{ form_data.name }}"
+          required
+          autocomplete="name"
+          placeholder="Enter your name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            placeholder="At least 6 characters"
+          >
+          <button type="button" class="password-toggle" data-toggle-password="password">Show</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password" class="form-label">Confirm Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="confirm_password"
+            name="confirm_password"
+            class="form-control"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            placeholder="Re-enter your password"
+          >
+          <button type="button" class="password-toggle" data-toggle-password="confirm_password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Register Account</button>
+    </form>
+
+    <p class="form-hint" style="margin-top: 1.25rem; text-align: center;">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in here</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}

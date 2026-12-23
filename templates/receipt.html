@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint Submitted — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div id="receipt-card" class="card">
+    <div class="card-header" style="text-align: center;">
+      <span class="badge badge-resolved" style="margin-bottom: 0.75rem;">Complaint Submitted Successfully</span>
+      <h1 class="card-title">Your Report Has Been Recorded Safely</h1>
+      <p class="card-subtitle">Please save your unique 8-digit Report ID before leaving this page.</p>
+    </div>
+
+    <div class="report-id-box">
+      <div class="report-id-label">Your Report ID</div>
+      <div class="report-id-value" id="receipt-report-id">{{ complaint.report_id }}</div>
+      <div class="no-print" style="display: flex; justify-content: center; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+        <button
+          type="button"
+          id="copy-report-id-btn"
+          class="btn btn-primary btn-sm"
+          data-report-id="{{ complaint.report_id }}"
+        >
+          Copy Report ID
+        </button>
+        <span id="copy-status" class="badge badge-resolved hidden" aria-live="polite">Copied!</span>
+      </div>
+    </div>
+
+    <div class="alert alert-warning" role="alert">
+      <strong>IMPORTANT: Save your Report ID! You will need it to track or escalate your complaint.</strong>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Reporter</span>
+        <span class="meta-value">{{ complaint.reporter }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Category</span>
+        <span class="meta-value">{{ complaint.category }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Status</span>
+        <span class="meta-value"><span class="badge badge-pending">{{ complaint.status }}</span></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Submitted On</span>
+        <span class="meta-value">{{ complaint.submitted_date.isoformat() }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Incident Date</span>
+        <span class="meta-value">{{ complaint.incident_date.isoformat() }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Evidence</span>
+        <span class="meta-value">{{ complaint.evidence }}</span>
+      </div>
+    </div>
+
+    <div class="no-print" style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center;">
+      <button type="button" onclick="window.print()" class="btn btn-secondary">Print Confirmation</button>
+      <button
+        type="button"
+        id="download-receipt-btn"
+        class="btn btn-secondary"
+        data-report-id="{{ complaint.report_id }}"
+        data-reporter="{{ complaint.reporter }}"
+        data-category="{{ complaint.category }}"
+        data-status="{{ complaint.status }}"
+        data-submitted="{{ complaint.submitted_date.isoformat() }}"
+      >
+        Download Receipt (.txt)
+      </button>
+      <a href="{{ url_for('complaints.track', report_id=complaint.report_id) }}" class="btn btn-teal">Track This Complaint</a>
+      <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Return Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Something Went Wrong — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+    <span class="badge badge-rejected" style="margin-bottom: 0.75rem;">500 — Temporary Error</span>
+    <h1 class="card-title">Something Unexpected Happened</h1>
+    <p class="card-subtitle" style="margin-bottom: 1.5rem;">
+      Please try again in a moment. Your privacy and safety remain protected.
+    </p>
+    <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return Home</a>
+      <a href="{{ url_for('complaints.track') }}" class="btn btn-secondary">Track Complaint</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

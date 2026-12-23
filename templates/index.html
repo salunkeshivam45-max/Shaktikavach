@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}SHAKTIKAVACH — Safe Online Harassment Reporting{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <span class="hero-badge">Confidential • Trauma-Informed • Zero Login Required to Report</span>
+  <h1>You Deserve a Safe, Supportive Space to Be Heard.</h1>
+  <p>
+    SHAKTIKAVACH helps you report harassment calmly at your own pace—anonymously or under your name.
+    Every submission receives a private 8-digit Report ID so you can track updates and escalate unresolved cases after 30 days.
+  </p>
+  <div class="hero-actions">
+    <a href="{{ url_for('complaints.submit') }}" class="btn btn-teal">Report Anonymously</a>
+    <a href="{{ url_for('complaints.track') }}" class="btn btn-ghost">Track a Complaint</a>
+  </div>
+</section>
+
+<section aria-label="Primary Actions">
+  <div class="action-grid">
+    <article class="action-card">
+      <div>
+        <div class="action-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <h2>Report Anonymously</h2>
+        <p>Submit an incident report immediately with zero login friction and optional evidence upload.</p>
+      </div>
+      <a href="{{ url_for('complaints.submit') }}" class="action-link">Start a report →</a>
+    </article>
+
+    <article class="action-card">
+      <div>
+        <div class="action-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <h2>Track a Complaint</h2>
+        <p>Enter your 8-digit Report ID anytime to view review progress and escalation status.</p>
+      </div>
+      <a href="{{ url_for('complaints.track') }}" class="action-link">Check report status →</a>
+    </article>
+
+    <article class="action-card">
+      <div>
+        <div class="action-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 11 12 6 7 11"/>
+            <polyline points="17 18 12 13 7 18"/>
+          </svg>
+        </div>
+        <h2>Escalate a Complaint</h2>
+        <p>If your open report has waited 30 days or more, escalate it directly to the Investigation Team.</p>
+      </div>
+      <a href="{{ url_for('complaints.escalate') }}" class="action-link">Check 30-day eligibility →</a>
+    </article>
+
+    <article class="action-card">
+      <div>
+        <div class="action-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        {% if active_user %}
+          <h2>My Safe Portal</h2>
+          <p>Signed in as <strong>{{ active_user.name }}</strong>. View your non-anonymous reports or file a new one.</p>
+        {% else %}
+          <h2>User Login / Register</h2>
+          <p>Create an optional account to auto-fill your name and view your named submissions in one place.</p>
+        {% endif %}
+      </div>
+      {% if active_user %}
+        <a href="{{ url_for('auth.portal') }}" class="action-link">Open my portal →</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="action-link">Sign in or register →</a>
+      {% endif %}
+    </article>
+  </div>
+</section>
+
+<section class="steps-section" aria-label="How SHAKTIKAVACH Works">
+  <h2 class="card-title">How Your Report Is Protected</h2>
+  <p class="card-subtitle">Simple, transparent steps designed around your privacy and peace of mind.</p>
+  <div class="steps-grid">
+    <div class="step-item">
+      <span class="step-num">1</span>
+      <h3>Share What You Choose</h3>
+      <p>Keep your identity completely anonymous—even if you are logged in—or include your name if you prefer follow-up.</p>
+    </div>
+    <div class="step-item">
+      <span class="step-num">2</span>
+      <h3>Save Your 8-Digit ID</h3>
+      <p>You immediately receive a unique 8-digit Report ID. Keep it safe so you can check status without sharing personal details.</p>
+    </div>
+    <div class="step-item">
+      <span class="step-num">3</span>
+      <h3>30-Day Accountability</h3>
+      <p>Unresolved complaints open for 30 days or longer can be escalated directly to the Investigation Team with one click.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

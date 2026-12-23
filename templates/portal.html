@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}My Portal — SHAKTIKAVACH{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="dashboard-header" style="margin-bottom: 0.5rem;">
+      <div>
+        <h1 class="card-title">Welcome, {{ user.name }}</h1>
+        <p class="card-subtitle">Signed in as <span class="mono">@{{ user.username }}</span></p>
+      </div>
+      <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+        <a href="{{ url_for('complaints.submit') }}" class="btn btn-teal">Submit a Complaint</a>
+        <a href="{{ url_for('complaints.track') }}" class="btn btn-secondary">Track by ID</a>
+      </div>
+    </div>
+
+    <div class="reassurance-banner" style="margin-top: 1.15rem; margin-bottom: 0;">
+      <div>
+        <strong>Privacy Protection Notice</strong>
+        If you submit a complaint anonymously while signed in, your account is never linked to that report.
+        Only complaints where you chose to include your name appear below.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" style="font-size: 1.2rem;">Your Named Submissions</h2>
+      <p class="card-subtitle">Click Track to check status or 30-day escalation eligibility.</p>
+    </div>
+
+    {% if complaints %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Report ID</th>
+              <th>Category</th>
+              <th>Submitted On</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in complaints %}
+              <tr>
+                <td class="mono">{{ item.report_id }}</td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.submitted_date.isoformat() }}</td>
+                <td>
+                  <span class="badge {% if item.status == 'Pending' %}badge-pending{% elif item.status == 'Under Review' %}badge-under-review{% elif item.status == 'Resolved' %}badge-resolved{% elif item.status == 'Rejected' %}badge-rejected{% else %}badge-escalated{% endif %}">
+                    {{ item.status }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('complaints.track', report_id=item.report_id) }}" class="btn btn-secondary btn-sm">Track</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p style="margin-bottom: 1rem;">No non-anonymous complaints are linked to your account yet.</p>
+        <a href="{{ url_for('complaints.submit') }}" class="btn btn-primary btn-sm">File a Complaint</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
